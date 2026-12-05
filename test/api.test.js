@@ -141,6 +141,105 @@ describe("api.js", () => {
 
       await expect(createReportNotes(app, null)).rejects.toThrow(TypeError);
     });
+
+    it("H2: re-adopts the canonical note when a stored `local-` UUID no longer resolves", async () => {
+      const app = createMockApp({
+        settings: { [APL_SETTING_KEY]: "local-abc123" },
+        findNote: jest.fn(async ({ uuid, name }) => {
+          if (uuid === "local-abc123") return null; // transient id after sync
+          if (name === "Active_Plugin_Info") return { uuid: "canonical-uuid" };
+          return null;
+        })
+      });
+      expect(await getOrCreateListNoteUuid(app)).toBe("canonical-uuid");
+      expect(app.setSetting).toHaveBeenCalledWith(APL_SETTING_KEY, "canonical-uuid");
+      expect(app.createNote).not.toHaveBeenCalled();
+    });
+
+    it("H2: adopts an existing list note when no setting is present yet", async () => {
+      const app = createMockApp({
+        settings: {},
+        findNote: jest.fn(async ({ name }) =>
+          name === "Active_Plugin_Info" ? { uuid: "existing" } : null
+        )
+      });
+      expect(await getOrCreateListNoteUuid(app)).toBe("existing");
+      expect(app.createNote).not.toHaveBeenCalled();
+    });
+
+    it("trusts the stored UUID when findNote is unavailable (avoids duplicate notes)", async () => {
+      const app = createMockApp({
+        settings: { [APL_SETTING_KEY]: "stored-uuid" },
+        findNote: undefined
+      });
+      expect(await getOrCreateListNoteUuid(app)).toBe("stored-uuid");
+      expect(app.createNote).not.toHaveBeenCalled();
+    });
+
+    it("H2: resolves a canonical UUID after creating a new list note", async () => {
+      const app = createMockApp({
+        settings: {},
+        createNote: jest.fn().mockResolvedValue("local-new"),
+        findNote: jest.fn(async ({ uuid, name }) => {
+          if (name === "Active_Plugin_Info") return { uuid: "remote-new" };
+          if (uuid === "local-new") return { uuid: "remote-new" };
+          return null;
+        })
+      });
+      expect(await getOrCreateListNoteUuid(app)).toBe("remote-new");
+      expect(app.setSetting).toHaveBeenCalledWith(APL_SETTING_KEY, "remote-new");
+    });
+
+    it("M6: prunes older timestamped reports beyond the retention limit", async () => {
+      const makeReports = (n) =>
+        Array.from({ length: n }, (_, i) => ({
+          uuid: `r${i}`,
+          name: `Active_Plugin_Info_26120${(i % 9) + 1}_0${i}0000`
+        }));
+      const existing = makeReports(14); // 14 old reports
+      const app = createMockApp({
+        settings: { [APL_SETTING_KEY]: "list-uuid" },
+        findNote: jest.fn().mockResolvedValue({ uuid: "list-uuid" }),
+        createNote: jest.fn().mockResolvedValue("new-report"),
+        filterNotes: jest.fn().mockResolvedValue(existing),
+        deleteNote: jest.fn().mockResolvedValue(true)
+      });
+      await createReportNotes(app, []);
+      // Should have deleted enough to leave REPORT_RETENTION_LIMIT-1 old ones.
+      expect(app.deleteNote).toHaveBeenCalled();
+      const deleted = app.deleteNote.mock.calls.length;
+      expect(existing.length - deleted).toBeLessThanOrEqual(9);
+    });
+
+    it("M6: never prunes the just-created report or the list note", async () => {
+      const app = createMockApp({
+        settings: { [APL_SETTING_KEY]: "list-uuid" },
+        findNote: jest.fn().mockResolvedValue({ uuid: "list-uuid" }),
+        createNote: jest.fn().mockResolvedValue("new-report"),
+        filterNotes: jest.fn().mockResolvedValue([
+          { uuid: "new-report", name: "Active_Plugin_Info_261205_120000" },
+          { uuid: "list-uuid", name: "Active_Plugin_Info" }
+        ]),
+        deleteNote: jest.fn().mockResolvedValue(true)
+      });
+      await createReportNotes(app, []);
+      expect(app.deleteNote).not.toHaveBeenCalledWith({ uuid: "new-report" });
+      expect(app.deleteNote).not.toHaveBeenCalledWith({ uuid: "list-uuid" });
+    });
+
+    it("M6: pruning is best-effort and does not fail report creation", async () => {
+      const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+      const app = createMockApp({
+        settings: { [APL_SETTING_KEY]: "list-uuid" },
+        findNote: jest.fn().mockResolvedValue({ uuid: "list-uuid" }),
+        createNote: jest.fn().mockResolvedValue("report-uuid"),
+        filterNotes: jest.fn().mockRejectedValue(new Error("filter down")),
+        deleteNote: jest.fn().mockResolvedValue(true)
+      });
+      const res = await createReportNotes(app, []);
+      expect(res.reportNoteUUID).toBe("report-uuid");
+      warnSpy.mockRestore();
+    });
   });
 
   describe("Viewers, Navigation & Helpers", () => {

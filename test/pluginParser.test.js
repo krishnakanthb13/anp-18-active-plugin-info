@@ -150,9 +150,86 @@ describe("pluginParser.js", () => {
       expect(entryPoints.map((e) => e.key)).toEqual(["onNavigate"]);
     });
 
+    it("M1: token-aware fallback ignores hook names mentioned only in strings/comments", () => {
+      const md = [
+        "```js",
+        "// noteOption and appOption are documented elsewhere",
+        'const help = "use renderEmbed for embeds";',
+        "const tpl = `{ onNavigate }`;",
+        "plugin.onPluginCall = (app) => {};",
+        "```"
+      ].join("\n");
+      const { entryPoints } = parsePluginNote(md);
+      expect(entryPoints.map((e) => e.key)).toEqual(["onPluginCall"]);
+    });
+
+    it("M1: fallback still detects assignment and method-call positions", () => {
+      const md = [
+        "```js",
+        "definition.taskOption = function (app) {};",
+        "definition.insertText(app);",
+        "```"
+      ].join("\n");
+      const { entryPoints } = parsePluginNote(md);
+      // Catalog order: taskOption precedes insertText.
+      expect(entryPoints.map((e) => e.key)).toEqual(["taskOption", "insertText"]);
+    });
+
     it("returns empty entryPoints when markdown has no code blocks or hooks", () => {
       expect(parsePluginNote("").entryPoints).toEqual([]);
       expect(parsePluginNote("```js\nconst x = 42;\n```").entryPoints).toEqual([]);
+    });
+  });
+
+  describe("parsePluginMetadata — Regression L7", () => {
+    it("handles escaped pipes and rows without a trailing pipe", () => {
+      const md = [
+        "| name | Pipey |",
+        "| description | A \\| B value |",
+        "| setting | Key \\| Value"
+      ].join("\n");
+      const meta = parsePluginMetadata(md);
+      expect(meta.name).toBe("Pipey");
+      expect(meta.description).toBe("A | B value");
+      expect(meta.settings).toEqual(["Key | Value"]);
+    });
+  });
+
+  describe("parsePluginNote — Regression L6/L8", () => {
+    it("L6: ignores private helper props and primitive state as fake sub-commands", () => {
+      const md = [
+        "```js",
+        "{",
+        "  appOption: {",
+        "    _counter: 0,",
+        "    version: '1.0',",
+        '    "Real Command": async (app) => {},',
+        "  }",
+        "}",
+        "```"
+      ].join("\n");
+      const { entryPoints } = parsePluginNote(md);
+      expect(entryPoints[0].subOptions).toEqual([
+        { label: "Real Command", hasCheck: false, customLabel: "" }
+      ]);
+    });
+
+    it("L8: recurses into nested sub-command groups with dotted labels", () => {
+      const md = [
+        "```js",
+        "{",
+        "  appOption: {",
+        "    Group: {",
+        '      "Nested Command": { check() { return true; }, run() {} },',
+        "    },",
+        "  }",
+        "}",
+        "```"
+      ].join("\n");
+      const { entryPoints } = parsePluginNote(md);
+      expect(entryPoints[0].subOptions).toEqual([
+        { label: "Group.Nested Command", hasCheck: true, customLabel: "" }
+      ]);
     });
   });
 });

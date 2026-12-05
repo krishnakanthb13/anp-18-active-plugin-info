@@ -2,6 +2,8 @@ import {
   buildActivePluginsListNote,
   buildDetailedPluginReport,
   buildReportFilename,
+  escapeInlineMarkdown,
+  escapeLinkLabel,
   formatDetailedPluginSection,
   formatNoteLink,
   sortNotesByName
@@ -83,6 +85,73 @@ describe("report.js", () => {
       expect(buildActivePluginsListNote(null)).toContain("Total Installed Plugins: **0**");
       expect(buildDetailedPluginReport(undefined)).toContain("Total Installed Plugins: **0**");
       expect(formatDetailedPluginSection({})).toContain('### Untitled Note<!-- {"collapsed":true} -->');
+    });
+  });
+
+  describe("Regression: H1 — report filename uses a single (UTC) clock", () => {
+    it("derives both date and time from UTC so a non-midnight instant is consistent", () => {
+      // 20:30 UTC is the previous UTC day in no transform, but 02:00 next day in
+      // IST; a mixed clock produced 261205_020000. All-UTC must yield 261205_203000.
+      expect(buildReportFilename(new Date("2026-12-05T20:30:00.000Z"))).toBe(
+        "Active_Plugin_Info_261205_203000"
+      );
+    });
+
+    it("never mixes halves across the UTC day boundary", () => {
+      const name = buildReportFilename(new Date("2026-12-31T23:59:59.000Z"));
+      expect(name).toBe("Active_Plugin_Info_261231_235959");
+    });
+
+    it("produces monotonically sortable names for increasing instants", () => {
+      const a = buildReportFilename(new Date("2026-12-05T08:00:00.000Z"));
+      const b = buildReportFilename(new Date("2026-12-05T08:00:01.000Z"));
+      const c = buildReportFilename(new Date("2026-12-06T00:00:00.000Z"));
+      expect(a < b).toBe(true);
+      expect(b < c).toBe(true);
+    });
+  });
+
+  describe("Regression: M7 — markdown escaping", () => {
+    it("escapes link label delimiters so names cannot break the note link", () => {
+      expect(escapeLinkLabel("A [b] (c)")).toBe("A \\[b\\] \\(c\\)");
+      expect(formatNoteLink("Weird [name](x)", "uuid-1")).toBe(
+        "[Weird \\[name\\]\\(x\\)](https://www.amplenote.com/notes/uuid-1)"
+      );
+    });
+
+    it("collapses newlines and escapes list/table-breaking characters inline", () => {
+      expect(escapeInlineMarkdown("line1\nline2\t|pipe| *star*")).toBe(
+        "line1 line2 \\|pipe\\| \\*star\\*"
+      );
+    });
+
+    it("keeps a description with newlines on one safe line in the report", () => {
+      const section = formatDetailedPluginSection({
+        uuid: "u",
+        name: "Multi",
+        metadata: { description: "first\nsecond", settings: [] },
+        entryPoints: []
+      });
+      expect(section).toContain("- **Description:** first second");
+      expect(section.split("\n").some((l) => l === "second")).toBe(false);
+    });
+  });
+
+  describe("Regression: L2 — instructions and icon surfaced", () => {
+    it("renders instructions and icon when present", () => {
+      const section = formatDetailedPluginSection({
+        uuid: "u",
+        name: "With Meta",
+        metadata: {
+          description: "d",
+          instructions: "do the thing",
+          icon: "extension",
+          settings: []
+        },
+        entryPoints: []
+      });
+      expect(section).toContain("- **Instructions:** do the thing");
+      expect(section).toContain("- **Icon:** `extension`");
     });
   });
 });
