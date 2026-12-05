@@ -1,0 +1,24 @@
+Test Report — active-plugin-info (anp-18-active-plugin-info)
+===============================================================
+
+Metric              | Result
+--------------------|-------------------------------
+Total test suites   | 7 passed (7 total)
+Total tests         | 43
+Passed              | 43
+Failed              | 0
+Skipped             | 0
+Confidence Score    | 10/10
+Regression Coverage | Yes
+
+Test Suites:
+1. test/constants.test.js         — 3/3 passed (config constants, setting key format, header/footer)
+2. test/entryPoints.test.js       — 3/3 passed (all 18 Amplenote hooks, metadata completeness, order map)
+3. test/pluginParser.test.js      — 11/11 passed (code blocks, metadata unescaping, raw/esbuild IIFE parsing, fallback)
+4. test/report.test.js            — 5/5 passed (sorting, links, numbered list, detailed report, null safety)
+5. test/api.test.js               — 10/10 passed (filterNotes, cooperative batch scan, deleted note recovery, viewers, alerts)
+6. test/embedHtml.test.js         — 6/6 passed (jsdom UI script, collapsed cards, ^/V, 8 themes, on-demand search, zero innerHTML)
+7. test/active-plugin-info.test.js — 5/5 passed (appOption, noteOption.check/run, non-blocking renderEmbed, onEmbedCall)
+
+Execution Time: 33.836 s
+Raw Log: ./active-plugin-info.test.log
