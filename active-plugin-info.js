@@ -1,3 +1,10 @@
+/**
+ * @file Active Plugin Info — Amplenote Plugin Entry Point
+ * @description Inspects installed Amplenote plugins via non-evaluating static parsing,
+ *   renders an interactive Peek Viewer / Full Screen dashboard, and generates markdown
+ *   inventory and timestamped audit report notes.
+ */
+
 import {
   createReportNotes,
   fetchSortedPluginHandles,
@@ -53,6 +60,13 @@ function allPluginsScanned(list) {
   return list.every((item) => item.scanned !== false);
 }
 
+/**
+ * Execute an asynchronous plugin action and surface any thrown error via an Amplenote alert.
+ * @param {object} app - Amplenote plugin app API object.
+ * @param {string} failurePrefix - Prefix prepended to the error message shown to the user.
+ * @param {Function} actionFn - Async callback executing the action.
+ * @returns {Promise<*>} Result of `actionFn`, or `null` if an error occurred.
+ */
 async function runWithAlert(app, failurePrefix, actionFn) {
   try {
     return await actionFn();
@@ -109,6 +123,12 @@ export default {
     }
   },
 
+  /**
+   * Render the interactive HTML dashboard inside Peek Viewer or Full Screen mode.
+   * @param {object} app - Amplenote plugin app API object.
+   * @param {...object} args - Optional launch context arguments (`selectedUuid`, `view`).
+   * @returns {Promise<string>} Standalone HTML document for the embed iframe.
+   */
   async renderEmbed(app, ...args) {
     const requestedUuid = args?.[0]?.selectedUuid;
     if (requestedUuid) {
@@ -130,6 +150,13 @@ export default {
     });
   },
 
+  /**
+   * Handle RPC bridge actions dispatched from the embedded HTML viewer UI.
+   * @param {object} app - Amplenote plugin app API object.
+   * @param {string} action - Bridge action name (`selectPlugin`, `beginScan`, `scanBatch`, `finishScan`, `createReports`, `navigateToNote`, `openFullScreen`).
+   * @param {*} payload - Action-specific arguments from the embed client.
+   * @returns {Promise<object>} JSON-serializable response payload for the embed client.
+   */
   async onEmbedCall(app, action, payload) {
     if (action === "selectPlugin") {
       selectedPluginUUID = typeof payload === "string" ? payload : "";

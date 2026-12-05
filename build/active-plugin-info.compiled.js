@@ -1380,7 +1380,9 @@ function renderViewerHtml({
   html, body {
     margin: 0;
     padding: 0;
-    min-height: 100%;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 13px;
     line-height: 1.5;
@@ -1389,7 +1391,40 @@ function renderViewerHtml({
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
+  /* Dedicated mouse-wheel and touch friendly scroll root inside sandboxed iframes */
+  .app-scroll-root {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overflow-anchor: none;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--api-border) var(--api-bg);
+  }
+
+  .app-scroll-root::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .app-scroll-root::-webkit-scrollbar-track {
+    background: var(--api-bg);
+  }
+
+  .app-scroll-root::-webkit-scrollbar-thumb {
+    background: var(--api-border);
+    border-radius: 999px;
+    border: 2px solid var(--api-bg);
+  }
+
+  .app-scroll-root::-webkit-scrollbar-thumb:hover {
+    background: var(--api-accent);
+  }
+
   .app-shell {
+    width: 100%;
     max-width: 960px;
     margin: 0 auto;
     padding: 14px 14px 28px;
@@ -2008,6 +2043,7 @@ function renderViewerHtml({
 </style>
 </head>
 <body>
+  <div class="app-scroll-root" id="appScrollRoot">
   <div class="app-shell">
     <header class="header">
       <div class="title-group">
@@ -2083,6 +2119,7 @@ function renderViewerHtml({
     </section>
 
     <main id="contentArea"></main>
+  </div>
   </div>
 
 <script type="text/javascript">
@@ -2933,6 +2970,12 @@ var active_plugin_info_default = {
       }
     }
   },
+  /**
+   * Render the interactive HTML dashboard inside Peek Viewer or Full Screen mode.
+   * @param {object} app - Amplenote plugin app API object.
+   * @param {...object} args - Optional launch context arguments (`selectedUuid`, `view`).
+   * @returns {Promise<string>} Standalone HTML document for the embed iframe.
+   */
   async renderEmbed(app, ...args) {
     const requestedUuid = args?.[0]?.selectedUuid;
     if (requestedUuid) {
@@ -2951,6 +2994,13 @@ var active_plugin_info_default = {
       needsInitialScan
     });
   },
+  /**
+   * Handle RPC bridge actions dispatched from the embedded HTML viewer UI.
+   * @param {object} app - Amplenote plugin app API object.
+   * @param {string} action - Bridge action name (`selectPlugin`, `beginScan`, `scanBatch`, `finishScan`, `createReports`, `navigateToNote`, `openFullScreen`).
+   * @param {*} payload - Action-specific arguments from the embed client.
+   * @returns {Promise<object>} JSON-serializable response payload for the embed client.
+   */
   async onEmbedCall(app, action, payload) {
     if (action === "selectPlugin") {
       selectedPluginUUID = typeof payload === "string" ? payload : "";

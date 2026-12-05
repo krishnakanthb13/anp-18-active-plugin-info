@@ -11,6 +11,15 @@
 ```text
 anp-18-active-plugin-info/
 ├── active-plugin-info.js                 ← Slim entry orchestrator (appOption, noteOption, renderEmbed, onEmbedCall)
+├── LICENSE                               ← GNU General Public License v3.0
+├── README.md                             ← Quick Start, Configuration, Technical Details, and doc links
+├── CODE_DOCUMENTATION.md                 ← Architecture and module breakdown
+├── DESIGN_PHILOSOPHY.md                  ← Core ideology and UX/security trade-offs
+├── SECURITY.md                           ← Static security audit and zero-innerHTML verification
+├── RELEASE_NOTES.md                      ← Version changelog (v0.0.11+)
+├── SOCIAL_MEDIA.md                       ← Release announcement drafts
+├── youtube/
+│   └── PREP.md                           ← YouTube packaging metadata, TTS prompt, and user walkthrough script
 ├── lib/
 │   ├── constants.js                      ← Plugin group, note/tag/setting names, embed config
 │   ├── entryPoints.js                    ← Catalog of all 18 Amplenote hooks + walkthroughs + precomputed maps
@@ -75,11 +84,12 @@ anp-18-active-plugin-info/
 - Uses pure DOM construction (`el()`, `createSvgIcon()` with `createElementNS`, `.textContent`, `.replaceChildren()`) with zero `innerHTML` calls and delegated click handling on `#contentArea`.
 - **In-place card toggling (L5):** Expand/collapse updates only the affected card's `collapsed` class and `aria-expanded` (via `setCardExpanded`) instead of re-rendering the whole list, preserving scroll position and focus.
 - Category strings come from the injected `CATEGORIES` constant (shared with the catalog), and the in-progress "creating reports" banner is neutral (not success-styled) until completion (L4).
+- **Sandboxed Scroll Root:** `.app-shell` sits inside `#appScrollRoot.app-scroll-root` (`width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden;`) while `html, body` fix `height: 100%; overflow: hidden;` so scrolling works reliably inside Amplenote's `scrolling="no"` Peek Viewer and Full Screen iframes.
 
 ---
 
 ## Build & Test
 
 - **Bundle:** `node esbuild.js 18` → [build/active-plugin-info.compiled.js](./build/active-plugin-info.compiled.js)
-- **Unit & UI Tests:** `node --experimental-vm-modules node_modules/jest/bin/jest.js "anp-18-active-plugin-info/test" --verbose` (7 suites, 71 passing tests)
+- **Unit & UI Tests:** `node --experimental-vm-modules node_modules/jest/bin/jest.js "anp-18-active-plugin-info/test" --verbose` (7 suites, 72 passing tests)
 - **Lint & Format:** `npx eslint "anp-18-active-plugin-info/**/*.js"` and `npx prettier --check` both pass with 0 errors/warnings (the shared workspace `eslint.config.js` is unmodified; the jsdom test declares its own `DOMParser`/`Event`/`KeyboardEvent` globals via a file-level comment).

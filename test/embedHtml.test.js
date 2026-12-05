@@ -288,5 +288,15 @@ describe("embedHtml.js", () => {
       expect(html).toContain('BACKGROUND":"Automatic / Background Hooks"');
       expect(html).toContain("CATEGORIES.USER_INVOKED_MENU");
     });
+
+    it("wraps app-shell inside a dedicated scrollable container for sandboxed iframes", () => {
+      const { html } = mountViewer({ plugins: SAMPLE_PLUGINS, selectedUuid: "p-1" });
+      const scrollRoot = document.getElementById("appScrollRoot");
+      expect(scrollRoot).not.toBeNull();
+      expect(scrollRoot.querySelector(".app-shell")).not.toBeNull();
+      expect(html).toContain(".app-scroll-root");
+      expect(html).toContain("overflow-y: auto");
+      expect(html).toContain("overflow: hidden");
+    });
   });
 });
