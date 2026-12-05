@@ -93,5 +93,42 @@ describe("active-plugin-info.js", () => {
       await expect(plugin.onEmbedCall(app, "navigateToNote", "")).rejects.toThrow(TypeError);
       await expect(plugin.onEmbedCall(app, "unknownAction")).rejects.toThrow(/Unsupported embed action/);
     });
+
+    it("M3: leaves host status cleared after a batch scan completes", async () => {
+      const app = createHostApp();
+      await plugin.onEmbedCall(app, "beginScan", { refresh: false });
+      app.context.setStatus.mockClear();
+
+      const res = await plugin.onEmbedCall(app, "scanBatch", ["p-1"]);
+      expect(res.plugins).toHaveLength(1);
+      // setStatus("Scanning …") during the batch, then setStatus("") in finally.
+      expect(app.context.setStatus).toHaveBeenLastCalledWith("");
+    });
+
+    it("L10: clears host status when createReports fails", async () => {
+      const errSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+      const app = createHostApp({
+        replaceNoteContent: jest.fn().mockRejectedValue(new Error("write fail"))
+      });
+      await expect(plugin.onEmbedCall(app, "createReports")).rejects.toThrow(/write fail|create report/i);
+      expect(app.context.setStatus).toHaveBeenLastCalledWith("");
+      errSpy.mockRestore();
+    });
+  });
+
+  describe("M2 — empty scan cache expiry", () => {
+    it("re-requests a scan when the plugin list was empty and the TTL elapsed", async () => {
+      const app = createHostApp({ filterNotes: jest.fn().mockResolvedValue([]) });
+      await plugin.onEmbedCall(app, "beginScan", { refresh: false });
+      // Immediately after an empty scan, the cache is considered fresh.
+      const freshHtml = await plugin.renderEmbed(app, { view: "peek" });
+      expect(freshHtml).toContain('"needsInitialScan":false');
+
+      // Simulate time passing beyond the TTL.
+      jest.spyOn(Date, "now").mockReturnValue(Date.now() + 61 * 1000);
+      const staleHtml = await plugin.renderEmbed(app, { view: "peek" });
+      expect(staleHtml).toContain('"needsInitialScan":true');
+      Date.now.mockRestore();
+    });
   });
 });

@@ -1,6 +1,7 @@
 /**
  * @jest-environment jsdom
  */
+/* global DOMParser, Event, KeyboardEvent */
 import { jest } from "@jest/globals";
 import { renderViewerHtml } from "../lib/embedHtml.js";
 
@@ -175,7 +176,17 @@ describe("embedHtml.js", () => {
       });
 
       mountViewer({ needsInitialScan: true }, callHandler);
-      await flush(120);
+      // Poll until finishScan fires rather than relying on a fixed delay, which
+      // flakes under parallel test load.
+      const waitFor = async (predicate, timeoutMs = 2000) => {
+        const start = Date.now();
+        while (!predicate() && Date.now() - start < timeoutMs) {
+          await flush(20);
+        }
+      };
+      await waitFor(() =>
+        callHandler.mock.calls.some(([action]) => action === "finishScan")
+      );
 
       expect(callHandler).toHaveBeenCalledWith("beginScan", { refresh: false, selectedUuid: "" });
       expect(callHandler).toHaveBeenCalledWith("scanBatch", ["p-1"]);
@@ -220,6 +231,62 @@ describe("embedHtml.js", () => {
       expect(html).toContain("::-webkit-scrollbar");
       expect(html).toContain('autocomplete="off"');
       expect(html).toContain('Create Reports');
+    });
+
+    it("L5: expanding one card leaves sibling cards' state untouched (no full re-render)", () => {
+      mountViewer({
+        defaultMode: "dark",
+        plugins: SAMPLE_PLUGINS,
+        selectedUuid: "p-1"
+      });
+
+      const firstCard = document.querySelectorAll(".entry-card")[0];
+      const secondCard = document.querySelectorAll(".entry-card")[1];
+      const secondNode = secondCard;
+
+      // Expand the first card via its toggle.
+      firstCard.querySelector(".entry-toggle").click();
+
+      // First card expanded; second still collapsed; second card is the SAME DOM node
+      // (proves we toggled in place rather than rebuilding the list).
+      expect(document.querySelectorAll(".entry-card")[0].classList.contains("collapsed")).toBe(false);
+      expect(document.querySelectorAll(".entry-card")[1].classList.contains("collapsed")).toBe(true);
+      expect(document.querySelectorAll(".entry-card")[1]).toBe(secondNode);
+    });
+
+    it("L5: aria-expanded tracks the card's collapsed state", () => {
+      mountViewer({ defaultMode: "dark", plugins: SAMPLE_PLUGINS, selectedUuid: "p-1" });
+      const toggle = document.querySelectorAll(".entry-card")[0].querySelector(".entry-toggle");
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      toggle.click();
+      expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    });
+
+    it("L4: in-progress Create Reports status is neutral, success only on completion", async () => {
+      let resolveCreate;
+      const callHandler = jest.fn(
+        (action) =>
+          new Promise((resolve) => {
+            if (action === "createReports") resolveCreate = resolve;
+            else resolve({ ok: true });
+          })
+      );
+      mountViewer({ plugins: SAMPLE_PLUGINS, selectedUuid: "p-1" }, callHandler);
+
+      document.getElementById("createReportsBtn").click();
+      // In-flight: banner must NOT be styled as success yet.
+      expect(document.getElementById("statusBanner").className).not.toContain("success");
+
+      resolveCreate({ ok: true, plugins: SAMPLE_PLUGINS, reportTitle: "R", reportNoteUUID: "r1" });
+      await flush(20);
+      expect(document.getElementById("statusBanner").className).toContain("success");
+    });
+
+    it("injects shared category constants so categorization cannot drift", () => {
+      const html = renderViewerHtml({ plugins: SAMPLE_PLUGINS });
+      expect(html).toContain('USER_INVOKED_MENU":"User-Invoked Menu"');
+      expect(html).toContain('BACKGROUND":"Automatic / Background Hooks"');
+      expect(html).toContain("CATEGORIES.USER_INVOKED_MENU");
     });
   });
 });
