@@ -16,8 +16,41 @@ let cachedPlugins = null;
 let lastRefreshedAt = "";
 let selectedPluginUUID = "";
 
+/** How long an empty scan result is trusted before a re-scan is forced (ms). */
+const EMPTY_CACHE_TTL_MS = 60 * 1000;
+let lastEmptyScanAt = 0;
+
+/**
+ * Build a placeholder plugin record. Shared by the scan lifecycle so the
+ * `uuid/name/metadata/entryPoints/scanned` shape stays consistent everywhere.
+ * @param {{ uuid?: string, name?: string }} handle
+ * @param {Partial<import("./lib/report.js").PluginRecord>} [overrides]
+ * @returns {import("./lib/report.js").PluginRecord}
+ */
+function createPluginRecord(handle = {}, overrides = {}) {
+  return {
+    uuid: typeof handle.uuid === "string" ? handle.uuid : "",
+    name: handle.name || "Untitled Note",
+    metadata: { name: "", icon: "", description: "", instructions: "", settings: [] },
+    entryPoints: [],
+    scanned: false,
+    ...overrides
+  };
+}
+
+/**
+ * True when every plugin in the list has been scanned. An empty list only counts
+ * as "scanned" for a short window, so a plugin installed after an empty scan is
+ * picked up on the next viewer open without a manual refresh.
+ * @param {Array<object>|null} list
+ * @returns {boolean}
+ */
 function allPluginsScanned(list) {
-  return Array.isArray(list) && list.every((item) => item.scanned !== false);
+  if (!Array.isArray(list)) return false;
+  if (list.length === 0) {
+    return Date.now() - lastEmptyScanAt < EMPTY_CACHE_TTL_MS;
+  }
+  return list.every((item) => item.scanned !== false);
 }
 
 async function runWithAlert(app, failurePrefix, actionFn) {
@@ -47,6 +80,7 @@ export default {
         setPluginStatus(app, "Scanning installed plugins (this may take a couple of moments)...");
         try {
           cachedPlugins = await scanAllPlugins(app, { refresh: true });
+          lastEmptyScanAt = cachedPlugins.length === 0 ? Date.now() : 0;
           lastRefreshedAt = new Date().toISOString();
           const { reportNoteUUID } = await createReportNotes(app, cachedPlugins);
           await navigateToNote(app, reportNoteUUID);
@@ -108,27 +142,26 @@ export default {
         selectedPluginUUID = payload.selectedUuid;
       }
       const handles = await fetchSortedPluginHandles(app, { refresh });
-      cachedPlugins = handles.map((h) => ({
-        uuid: h.uuid,
-        name: h.name,
-        metadata: {},
-        entryPoints: [],
-        scanned: false
-      }));
+      cachedPlugins = handles.map((h) => createPluginRecord(h));
+      lastEmptyScanAt = cachedPlugins.length === 0 ? Date.now() : 0;
       return { plugins: cachedPlugins, selectedUuid: selectedPluginUUID };
     }
 
     if (action === "scanBatch") {
       const uuids = Array.isArray(payload) ? payload : [];
       const handleMap = new Map((cachedPlugins || []).map((p) => [p.uuid, p]));
-      const targets = uuids.map((uuid) => handleMap.get(uuid) || { uuid, name: "Untitled Note" });
+      const targets = uuids.map((uuid) => handleMap.get(uuid) || createPluginRecord({ uuid }));
       setPluginStatus(app, `Scanning ${targets.length} plugin(s) in background...`);
-      const scanned = await scanPluginBatch(app, targets);
-      const scannedMap = new Map(scanned.map((item) => [item.uuid, item]));
-      if (Array.isArray(cachedPlugins)) {
-        cachedPlugins = cachedPlugins.map((item) => scannedMap.get(item.uuid) || item);
+      try {
+        const scanned = await scanPluginBatch(app, targets);
+        const scannedMap = new Map(scanned.map((item) => [item.uuid, item]));
+        if (Array.isArray(cachedPlugins)) {
+          cachedPlugins = cachedPlugins.map((item) => scannedMap.get(item.uuid) || item);
+        }
+        return { plugins: scanned };
+      } finally {
+        setPluginStatus(app, "");
       }
-      return { plugins: scanned };
     }
 
     if (action === "finishScan") {
@@ -138,17 +171,23 @@ export default {
     }
 
     if (action === "createReports") {
-      if (!allPluginsScanned(cachedPlugins)) {
-        cachedPlugins = await scanAllPlugins(app, { refresh: true });
+      setPluginStatus(app, "Scanning plugins and building report notes...");
+      try {
+        if (!allPluginsScanned(cachedPlugins)) {
+          cachedPlugins = await scanAllPlugins(app, { refresh: true });
+          lastEmptyScanAt = cachedPlugins.length === 0 ? Date.now() : 0;
+        }
+        lastRefreshedAt = new Date().toISOString();
+        const reportResult = await createReportNotes(app, cachedPlugins);
+        return {
+          ok: true,
+          plugins: cachedPlugins,
+          refreshedAt: lastRefreshedAt,
+          ...reportResult
+        };
+      } finally {
+        setPluginStatus(app, "");
       }
-      lastRefreshedAt = new Date().toISOString();
-      const reportResult = await createReportNotes(app, cachedPlugins);
-      return {
-        ok: true,
-        plugins: cachedPlugins,
-        refreshedAt: lastRefreshedAt,
-        ...reportResult
-      };
     }
 
     if (action === "navigateToNote") {
