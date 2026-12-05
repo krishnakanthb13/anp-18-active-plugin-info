@@ -8,6 +8,16 @@ var APL_NOTE_NAME = "Active_Plugin_Info";
 var APL_TAGS = ["-reports/-active-plugin-info"];
 var APL_SETTING_KEY = "Active Plugins List Note UUID [Do not Edit!]";
 var AMPLENOTE_NOTES_URL = "https://www.amplenote.com/notes/";
+var ENTRY_POINT_CATEGORIES = {
+  USER_INVOKED_MENU: "User-Invoked Menu",
+  TEXT_INSERTION: "Text Insertion & Editing",
+  EMBEDS: "Embeds & Interactive UI",
+  TASKS: "Tasks & Scheduling",
+  BACKGROUND: "Automatic / Background Hooks",
+  PLUGIN_COMMUNICATION: "Plugin Communication",
+  SETTINGS: "Settings"
+};
+var REPORT_RETENTION_LIMIT = 10;
 var EMBED_CONFIG = {
   id: "active-plugin-info",
   aspectRatio: 1,
@@ -19,7 +29,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "appOption",
     label: "App Option (Global Command)",
-    category: "User-Invoked Menu",
+    category: ENTRY_POINT_CATEGORIES.USER_INVOKED_MENU,
     signature: "appOption(app)",
     where: "Quick Open / Jump to Note (Cmd+O / Ctrl+O on desktop/web, Quick Search on mobile)",
     walkthrough: "Press Cmd+O (Mac) or Ctrl+O (Windows/Linux) from anywhere in Amplenote, type the plugin name or command label, and select it to run globally without needing a specific note open.",
@@ -28,7 +38,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "noteOption",
     label: "Note Option (Note Actions Menu)",
-    category: "User-Invoked Menu",
+    category: ENTRY_POINT_CATEGORIES.USER_INVOKED_MENU,
     signature: "noteOption(app, noteUUID)",
     where: "Three-dot Note Actions menu (\u22EF) at the top-right of an open note",
     walkthrough: "Open any note, click the three-dot (\u22EF) menu in the top-right corner of the note editor, and choose this plugin's option to run it on the currently open note.",
@@ -37,7 +47,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "dailyJotOption",
     label: "Daily Jot Option (Jots Suggestion)",
-    category: "User-Invoked Menu",
+    category: ENTRY_POINT_CATEGORIES.USER_INVOKED_MENU,
     signature: "dailyJotOption(app, noteHandle)",
     where: "Suggestion bar below today's Daily Jot in Jots mode",
     walkthrough: "Switch to Jots mode (Cmd/Ctrl+J) and scroll to the bottom of today's Daily Jot. Click the plugin's Run button (or custom label) shown below the note.",
@@ -46,7 +56,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "taskOption",
     label: "Task Option (Task Command '!')",
-    category: "User-Invoked Menu",
+    category: ENTRY_POINT_CATEGORIES.USER_INVOKED_MENU,
     signature: "taskOption(app, task)",
     where: "Task commands menu inside any task (type '!')",
     walkthrough: "Click inside any task's text in a note and type '!' to open the Task Commands menu, then select the plugin command to act on that specific task.",
@@ -55,7 +65,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "eventOption",
     label: "Event Option (Calendar Popup)",
-    category: "User-Invoked Menu",
+    category: ENTRY_POINT_CATEGORIES.USER_INVOKED_MENU,
     signature: "eventOption(app, taskUUID)",
     where: "Calendar event popup menu in Calendar mode",
     walkthrough: "Open Calendar mode, click on a scheduled task or scheduled bullet event to open its popup card, and click the plugin option inside that popup.",
@@ -64,7 +74,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "imageOption",
     label: "Image Option (Image Dropdown)",
-    category: "User-Invoked Menu",
+    category: ENTRY_POINT_CATEGORIES.USER_INVOKED_MENU,
     signature: "imageOption(app, image)",
     where: "Drop-down menu on an image inside a note",
     walkthrough: "Hover over or click an image embedded in a note, open the image's drop-down menu, and select the plugin action to inspect or update that image.",
@@ -73,7 +83,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "linkOption",
     label: "Link Option (Rich Footnote Popup)",
-    category: "User-Invoked Menu",
+    category: ENTRY_POINT_CATEGORIES.USER_INVOKED_MENU,
     signature: "linkOption(app, link)",
     where: "Rich Footnote / link popup when the cursor is inside a link",
     walkthrough: "Click or place your text cursor inside a hyperlink in a note to reveal its Rich Footnote popup, then click the plugin's button inside that popup.",
@@ -82,7 +92,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "linkTarget",
     label: "Link Target (plugin:// Link)",
-    category: "User-Invoked Menu",
+    category: ENTRY_POINT_CATEGORIES.USER_INVOKED_MENU,
     signature: "linkTarget(app, ...args)",
     where: "Clickable plugin://<plugin-UUID> links inside notes",
     walkthrough: "Click or tap a plugin://<UUID> link embedded inside a note. Amplenote routes the click (along with any ?query parameters) directly to this handler.",
@@ -91,7 +101,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "insertText",
     label: "Insert Text ({Expression})",
-    category: "Text Insertion & Editing",
+    category: ENTRY_POINT_CATEGORIES.TEXT_INSERTION,
     signature: "insertText(app)",
     where: "Inside a note body or note title when typing '{'",
     walkthrough: "While editing a note body or title, type '{' followed by the plugin name or custom keyword, then pick it from the auto-complete popup to insert text at your cursor.",
@@ -100,7 +110,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "replaceText",
     label: "Replace Text (Selection Toolbar)",
-    category: "Text Insertion & Editing",
+    category: ENTRY_POINT_CATEGORIES.TEXT_INSERTION,
     signature: "replaceText(app, text)",
     where: "Text selection toolbar after highlighting text in a note",
     walkthrough: "Highlight a span of text inside a note to open the floating selection menu, then click the plugin's option to transform or replace the selected text.",
@@ -109,7 +119,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "renderEmbed",
     label: "Render Embed (Interactive HTML UI)",
-    category: "Embeds & Interactive UI",
+    category: ENTRY_POINT_CATEGORIES.EMBEDS,
     signature: "renderEmbed(app, ...args)",
     where: "Peek Viewer sidebar, Full-Screen plugin view, or embedded note block",
     walkthrough: "Renders custom interactive HTML/UI inside an isolated frame\u2014typically launched by another action (via app.openSidebarEmbed or app.openEmbed) or embedded inside a note.",
@@ -118,7 +128,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "onEmbedCall",
     label: "Embed Callback (UI Bridge)",
-    category: "Embeds & Interactive UI",
+    category: ENTRY_POINT_CATEGORIES.EMBEDS,
     signature: "onEmbedCall(app, ...args)",
     where: "Internal bridge from buttons/controls inside renderEmbed UI",
     walkthrough: "Not triggered directly from an Amplenote menu; runs behind the scenes whenever buttons or scripts inside this plugin's HTML embed call window.callAmplenotePlugin(...).",
@@ -127,7 +137,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "suggestScheduledTasks",
     label: "Suggest Scheduled Tasks (Calendar Suggest)",
-    category: "Tasks & Scheduling",
+    category: ENTRY_POINT_CATEGORIES.TASKS,
     signature: "suggestScheduledTasks(app, { startAt, endAt, schedulableTasks, scheduledTasks, previousSuggestions, taskDomain })",
     where: "Suggest scheduling button/panel in Calendar mode",
     walkthrough: "Open Calendar mode and trigger task scheduling suggestions. Only the first installed plugin implementing this hook supplies suggested time slots for unscheduled tasks.",
@@ -136,7 +146,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "suggestTaskTargetNotes",
     label: "Suggest Task Target Notes (Task Routing)",
-    category: "Tasks & Scheduling",
+    category: ENTRY_POINT_CATEGORIES.TASKS,
     signature: "suggestTaskTargetNotes(app, task, suggestedNoteHandles)",
     where: "Target note picker when adding or routing a task",
     walkthrough: "Runs automatically when choosing a destination note for a task (such as Quick To-Do capture), reordering or prioritizing suggested target notes.",
@@ -145,7 +155,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "onNavigate",
     label: "On Navigate (Location Listener)",
-    category: "Automatic / Background Hooks",
+    category: ENTRY_POINT_CATEGORIES.BACKGROUND,
     signature: "onNavigate(app, url)",
     where: "Runs automatically in the background on navigation",
     walkthrough: "Has no manual menu button. Fires automatically whenever you switch notes or views (Notes, Jots, Tasks, Calendar) so the plugin can react to the new URL.",
@@ -154,7 +164,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "onNoteCreated",
     label: "On Note Created (Creation Listener)",
-    category: "Automatic / Background Hooks",
+    category: ENTRY_POINT_CATEGORIES.BACKGROUND,
     signature: "onNoteCreated(app, noteHandle)",
     where: "Runs automatically in the background when a note is created",
     walkthrough: "Has no manual menu button. Fires automatically whenever you create a new note on the current client (e.g., to auto-tag or initialize new notes).",
@@ -163,7 +173,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "onPluginCall",
     label: "On Plugin Call (Inter-Plugin API)",
-    category: "Plugin Communication",
+    category: ENTRY_POINT_CATEGORIES.PLUGIN_COMMUNICATION,
     signature: "onPluginCall(app, sourcePlugin, ...args)",
     where: "Invoked programmatically by another plugin via app.callPlugin()",
     walkthrough: "Has no direct UI menu button. Another installed plugin calls this plugin in the background via app.callPlugin() to request data or run a shared service.",
@@ -172,7 +182,7 @@ var ENTRY_POINT_CATALOG = [
   {
     key: "validateSettings",
     label: "Validate Settings (Settings Guard)",
-    category: "Settings",
+    category: ENTRY_POINT_CATEGORIES.SETTINGS,
     signature: "validateSettings(app, settings)",
     where: "Account Settings \u2192 Plugins \u2192 this plugin's settings form",
     walkthrough: "Open Settings \u2192 Plugins, edit this plugin's settings fields, and save. Amplenote automatically runs this hook to check your values and show validation errors if invalid.",
@@ -204,6 +214,28 @@ function extractCodeBlocks(markdown) {
   }
   return blocks;
 }
+function splitTableRow(line) {
+  let s = line.trim();
+  if (s.startsWith("|")) s = s.slice(1);
+  if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1);
+  const cells = [];
+  let current = "";
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "\\" && s[i + 1] === "|") {
+      current += "|";
+      i++;
+      continue;
+    }
+    if (s[i] === "|") {
+      cells.push(current);
+      current = "";
+      continue;
+    }
+    current += s[i];
+  }
+  cells.push(current);
+  return cells;
+}
 function parsePluginMetadata(markdown) {
   const metadata = {
     name: "",
@@ -213,15 +245,15 @@ function parsePluginMetadata(markdown) {
     settings: []
   };
   if (typeof markdown !== "string" || !markdown) return metadata;
-  const unescapeBrackets = (val) => val.replace(/\\([[\]])/g, "$1");
+  const unescapeCell = (val) => val.replace(/\\([[\]|])/g, "$1");
   const lines = markdown.split(/\r?\n/);
   for (const line of lines) {
     const trimmed = line.trim();
     if (!trimmed.startsWith("|")) continue;
-    const cells = trimmed.split("|").slice(1, -1).map((cell) => cell.trim());
+    const cells = splitTableRow(trimmed);
     if (cells.length < 2) continue;
     const key = cells[0].toLowerCase().replace(/[`*_]/g, "").trim();
-    const value = unescapeBrackets(cells[1]);
+    const value = unescapeCell(cells.slice(1).join("|").trim());
     if (!key || !value || /^[-:]+$/.test(key) || /^[-:]+$/.test(value)) continue;
     if (key === "name" && !metadata.name) metadata.name = value;
     else if (key === "icon" && !metadata.icon) metadata.icon = value;
@@ -528,6 +560,37 @@ function isObjectLiteralPosition(src, bracePos) {
   }
   return false;
 }
+function looksLikeFunctionValue(valueText) {
+  if (!valueText) return false;
+  const t = valueText.trim();
+  if (t.includes("=>")) return true;
+  return /^(async\s*)?function\b/.test(t);
+}
+function collectSubOptions(src, innerProps, prefix = "", out = []) {
+  for (const child of innerProps) {
+    if (child.key === "check" || child.key === "run") continue;
+    if (child.key.startsWith("_")) continue;
+    const label = prefix ? `${prefix}.${child.key}` : child.key;
+    const isObject = child.valueKind === "object" && child.objectOpenPos >= 0;
+    const isCallable = child.valueKind === "function" || child.valueKind === "shorthand" || child.valueKind === "other" && looksLikeFunctionValue(child.valueText);
+    if (isObject) {
+      const info = analyzeCheckableObject(src, child.objectOpenPos);
+      const nested = (info.innerProps || []).filter(
+        (p) => p.key !== "check" && p.key !== "run"
+      );
+      if (nested.length > 0) {
+        collectSubOptions(src, info.innerProps, label, out);
+      } else {
+        out.push({ label, hasCheck: info.hasCheck, customLabel: info.customLabel });
+      }
+      continue;
+    }
+    if (isCallable) {
+      out.push({ label, hasCheck: false, customLabel: "" });
+    }
+  }
+  return out;
+}
 function extractSimpleReturnString(fnText) {
   if (!fnText) return "";
   const match = fnText.match(/\breturn\s+(['"])((?:\\.|(?!\1).)*)\1\s*;?/);
@@ -576,21 +639,8 @@ function extractEntryPointDetails(src, pluginProps) {
           hasCheck = objHasCheck;
           customLabel = objLabel;
         } else {
-          for (const child of innerProps) {
-            if (child.key === "check" || child.key === "run") continue;
-            let childHasCheck = false;
-            let childLabel = "";
-            if (child.valueKind === "object" && child.objectOpenPos >= 0) {
-              const childInfo = analyzeCheckableObject(src, child.objectOpenPos);
-              childHasCheck = childInfo.hasCheck;
-              childLabel = childInfo.customLabel;
-            }
-            subOptions.push({
-              label: child.key,
-              hasCheck: childHasCheck,
-              customLabel: childLabel
-            });
-          }
+          const collected = collectSubOptions(src, innerProps);
+          subOptions.push(...collected);
         }
       }
     }
@@ -598,6 +648,42 @@ function extractEntryPointDetails(src, pluginProps) {
   }
   detected.sort((a, b) => (ENTRY_POINT_ORDER_MAP.get(a.key) ?? 999) - (ENTRY_POINT_ORDER_MAP.get(b.key) ?? 999));
   return detected;
+}
+function detectEntryPointKeysInCode(code) {
+  const found = /* @__PURE__ */ new Set();
+  let i = 0;
+  while (i < code.length) {
+    const ch = code[i];
+    if (ch === "'" || ch === '"' || ch === "`") {
+      i = skipToken(code, i);
+      continue;
+    }
+    if (ch === "/" && (code[i + 1] === "/" || code[i + 1] === "*")) {
+      i = skipToken(code, i);
+      continue;
+    }
+    if (ch === "/" && isRegexStart(code, i)) {
+      i = skipToken(code, i);
+      continue;
+    }
+    if (isIdentStart(ch)) {
+      let end = i + 1;
+      while (end < code.length && isIdentChar(code[end])) end++;
+      const word = code.slice(i, end);
+      if (ENTRY_POINT_KEY_SET.has(word)) {
+        const before = i > 0 ? code[i - 1] : "";
+        const after = skipWsAndComments(code, end);
+        const nextCh = code[after] || "";
+        const isMemberOrAccess = before === ".";
+        const isDefinition = nextCh === ":" || nextCh === "(" || nextCh === "=";
+        if (isDefinition || isMemberOrAccess) found.add(word);
+      }
+      i = end;
+      continue;
+    }
+    i = skipToken(code, i);
+  }
+  return ENTRY_POINT_CATALOG.filter((entry) => found.has(entry.key)).map((entry) => entry.key);
 }
 function findPluginObjectInCode(code) {
   if (!code || typeof code !== "string") return [];
@@ -626,7 +712,7 @@ function findPluginObjectInCode(code) {
   if (bestMatch && bestCount > 0) {
     return extractEntryPointDetails(code, bestMatch);
   }
-  return ENTRY_POINT_CATALOG.filter((entry) => code.includes(entry.key)).map((entry) => buildDetectedEntryPoint(entry));
+  return detectEntryPointKeysInCode(code).map((key) => buildDetectedEntryPoint(ENTRY_POINT_MAP[key]));
 }
 function parsePluginNote(markdown) {
   const metadata = parsePluginMetadata(markdown);
@@ -643,6 +729,12 @@ function parsePluginNote(markdown) {
 }
 
 // anp-18-active-plugin-info/lib/report.js
+function escapeLinkLabel(text) {
+  return String(text ?? "").replace(/([[\]()])/g, "\\$1");
+}
+function escapeInlineMarkdown(text) {
+  return String(text ?? "").replace(/[\r\n\t]+/g, " ").replace(/\s{2,}/g, " ").trim().replace(/([`*_|])/g, "\\$1");
+}
 function sortNotesByName(notes) {
   const safeNotes = Array.isArray(notes) ? notes : [];
   return [...safeNotes].sort(
@@ -650,12 +742,16 @@ function sortNotesByName(notes) {
   );
 }
 function formatNoteLink(label, noteUUID) {
-  return `[${label}](${AMPLENOTE_NOTES_URL}${noteUUID})`;
+  return `[${escapeLinkLabel(label)}](${AMPLENOTE_NOTES_URL}${noteUUID})`;
+}
+function formatFilenameStamp(now) {
+  const iso = now.toISOString();
+  const YYMMDD = iso.slice(2, 10).replace(/-/g, "");
+  const HHMMSS = iso.slice(11, 19).replace(/:/g, "");
+  return `${YYMMDD}_${HHMMSS}`;
 }
 function buildReportFilename(now = /* @__PURE__ */ new Date()) {
-  const YYMMDD = now.toISOString().slice(2, 10).replace(/-/g, "");
-  const HHMMSS = now.toTimeString().slice(0, 8).replace(/:/g, "");
-  return `${REPORT_FILENAME_PREFIX}_${YYMMDD}_${HHMMSS}`;
+  return `${REPORT_FILENAME_PREFIX}_${formatFilenameStamp(now)}`;
 }
 function formatReadableTimestamp(now = /* @__PURE__ */ new Date()) {
   return now.toISOString().replace("T", " ").slice(0, 19) + " UTC";
@@ -695,10 +791,16 @@ function buildActivePluginsListNote(plugins, now = /* @__PURE__ */ new Date()) {
 function formatDetailedPluginSection(plugin) {
   const name = plugin?.name || "Untitled Note";
   const entryPoints = Array.isArray(plugin?.entryPoints) ? plugin.entryPoints : [];
-  const lines = [`### ${name}<!-- {"collapsed":true} -->`];
+  const lines = [`### ${escapeInlineMarkdown(name)}<!-- {"collapsed":true} -->`];
   lines.push(`- **Plugin Note:** ${formatNoteLink("Open Note", plugin?.uuid || "")}`);
   if (plugin?.metadata?.description) {
-    lines.push(`- **Description:** ${plugin.metadata.description}`);
+    lines.push(`- **Description:** ${escapeInlineMarkdown(plugin.metadata.description)}`);
+  }
+  if (plugin?.metadata?.instructions) {
+    lines.push(`- **Instructions:** ${escapeInlineMarkdown(plugin.metadata.instructions)}`);
+  }
+  if (plugin?.metadata?.icon) {
+    lines.push(`- **Icon:** \`${escapeInlineMarkdown(plugin.metadata.icon)}\``);
   }
   if (plugin?.metadata?.settings?.length > 0) {
     lines.push(
@@ -712,9 +814,9 @@ function formatDetailedPluginSection(plugin) {
   }
   lines.push(`- **Entry Points (${entryPoints.length}):**`);
   entryPoints.forEach((entry, idx) => {
-    lines.push(`  ${idx + 1}. **\`${entry.key}\`** \u2014 ${entry.label}`);
-    lines.push(`     - **Where:** ${entry.where}`);
-    lines.push(`     - **How to call:** ${entry.walkthrough}`);
+    lines.push(`  ${idx + 1}. **\`${entry.key}\`** \u2014 ${escapeInlineMarkdown(entry.label)}`);
+    lines.push(`     - **Where:** ${escapeInlineMarkdown(entry.where)}`);
+    lines.push(`     - **How to call:** ${escapeInlineMarkdown(entry.walkthrough)}`);
     const commandsSummary = formatEntryPointCommands(entry);
     if (commandsSummary) {
       lines.push(`     - **Commands / Options:** ${commandsSummary}`);
@@ -868,25 +970,72 @@ async function scanAllPlugins(app, { refresh = false } = {}) {
   }
   return scanned;
 }
+async function resolveCanonicalListNoteUuid(app) {
+  if (typeof app.findNote !== "function") return "";
+  try {
+    const handle = await app.findNote({ name: APL_NOTE_NAME, tags: APL_TAGS });
+    return handle?.uuid || "";
+  } catch (err) {
+    console.warn("[ActivePluginInfo] Could not resolve list note by name/tag:", err);
+    return "";
+  }
+}
 async function getOrCreateListNoteUuid(app) {
   assertApp(app);
   try {
-    const existingUUID = await app.settings?.[APL_SETTING_KEY] || await app.settings?.["Active Plugins List Note UUID \\[Do not Edit!\\]"];
+    const existingUUID = app.settings?.[APL_SETTING_KEY];
     if (existingUUID) {
-      if (typeof app.findNote !== "function") return existingUUID;
+      if (typeof app.findNote !== "function") {
+        return existingUUID;
+      }
       const existingHandle = await app.findNote({ uuid: existingUUID });
       if (existingHandle?.uuid) return existingHandle.uuid;
+      const recovered = await resolveCanonicalListNoteUuid(app);
+      if (recovered) {
+        await app.setSetting(APL_SETTING_KEY, recovered);
+        return recovered;
+      }
+    } else {
+      const recovered = await resolveCanonicalListNoteUuid(app);
+      if (recovered) {
+        await app.setSetting(APL_SETTING_KEY, recovered);
+        return recovered;
+      }
+    }
+    if (typeof app.createNote !== "function") {
+      throw new Error("createNote API is unavailable.");
     }
     const newUUID = await app.createNote(APL_NOTE_NAME, APL_TAGS);
-    const noteHandle = typeof app.findNote === "function" ? await app.findNote({ uuid: newUUID }) : null;
-    const resolvedUUID = noteHandle?.uuid || newUUID;
-    if (!resolvedUUID) {
+    if (!newUUID) {
       throw new Error("createNote did not return a valid UUID.");
     }
+    const resolvedUUID = await resolveCanonicalListNoteUuid(app) || newUUID;
     await app.setSetting(APL_SETTING_KEY, resolvedUUID);
     return resolvedUUID;
   } catch (err) {
     throw wrapError("Failed to get or create Active_Plugin_Info note", err);
+  }
+}
+async function pruneOldReports(app, keepUUID) {
+  if (typeof app.filterNotes !== "function" || typeof app.deleteNote !== "function") {
+    return;
+  }
+  try {
+    const notes = await app.filterNotes({ tag: APL_TAGS[0] });
+    const timestamped = (Array.isArray(notes) ? notes : []).filter(
+      (note) => typeof note?.name === "string" && note.name.startsWith(`${REPORT_FILENAME_PREFIX}_`) && note.uuid !== keepUUID
+    ).sort((a, b) => b.name.localeCompare(a.name));
+    const keep = Math.max(0, REPORT_RETENTION_LIMIT - 1);
+    const excess = timestamped.slice(keep);
+    for (const note of excess) {
+      try {
+        await app.deleteNote({ uuid: note.uuid });
+      } catch (err) {
+        console.warn(`[ActivePluginInfo] Could not prune old report ${note?.name}:`, err);
+      }
+    }
+  } catch (err) {
+    console.warn("[ActivePluginInfo] Report pruning skipped:", err);
   }
 }
 async function createReportNotes(app, plugins) {
@@ -903,6 +1052,7 @@ async function createReportNotes(app, plugins) {
     await app.replaceNoteContent({ uuid: listNoteUUID }, listContent);
     const reportNoteUUID = await app.createNote(reportTitle, APL_TAGS);
     await app.replaceNoteContent({ uuid: reportNoteUUID }, reportContent);
+    await pruneOldReports(app, reportNoteUUID);
     return { listNoteUUID, reportNoteUUID, reportTitle };
   } catch (err) {
     throw wrapError("Failed to create report notes", err);
@@ -1938,6 +2088,7 @@ function renderViewerHtml({
 <script type="text/javascript">
 (function () {
   var state = ${initialStateJson};
+  var CATEGORIES = ${serializeInitialState(ENTRY_POINT_CATEGORIES)};
   var currentFilter = "";
   var pendingReportUuid = "";
   var expandedKeys = new Set();
@@ -2089,8 +2240,6 @@ function renderViewerHtml({
     applyTheme(currentThemeIdx + 1);
   });
 
-    pluginSelect.replaceChildren();
-
   function formatTimeLabel(isoStr) {
     if (!isoStr) return "";
     var d = new Date(isoStr);
@@ -2235,7 +2384,7 @@ function renderViewerHtml({
     if (entry.customLabel) {
       var formattedLabel = entry.key === "insertText" ? "{" + entry.customLabel + "}" : entry.customLabel;
       textNodes.push("Uses custom label/keyword: ", el("code", { text: formattedLabel }));
-    } else if (entry.category === "User-Invoked Menu" || entry.category === "Text Insertion & Editing") {
+    } else if (entry.category === CATEGORIES.USER_INVOKED_MENU || entry.category === CATEGORIES.TEXT_INSERTION) {
       var fallback = entry.key === "insertText" ? "{" + pluginName + "}" : pluginName;
       textNodes.push("Shown under plugin name: ", el("code", { text: fallback }));
     }
@@ -2251,13 +2400,13 @@ function renderViewerHtml({
   }
 
   function getCategoryClassAndPill(category) {
-    if (category === "Automatic / Background Hooks" || category === "Plugin Communication" || category === "Settings") {
+    if (category === CATEGORIES.BACKGROUND || category === CATEGORIES.PLUGIN_COMMUNICATION || category === CATEGORIES.SETTINGS) {
       return { cardClass: "category-bg", pillClass: "warn" };
     }
-    if (category === "Embeds & Interactive UI") {
+    if (category === CATEGORIES.EMBEDS) {
       return { cardClass: "category-embed", pillClass: "purple" };
     }
-    if (category === "Tasks & Scheduling") {
+    if (category === CATEGORIES.TASKS) {
       return { cardClass: "category-tasks", pillClass: "success" };
     }
     return { cardClass: "", pillClass: "" };
@@ -2308,7 +2457,7 @@ function renderViewerHtml({
     }
 
     var interactiveCount = entryPoints.filter(function (ep) {
-      return ep.category === "User-Invoked Menu" || ep.category === "Text Insertion & Editing";
+      return ep.category === CATEGORIES.USER_INVOKED_MENU || ep.category === CATEGORIES.TEXT_INSERTION;
     }).length;
     var autoCount = entryPoints.length - interactiveCount;
 
@@ -2432,13 +2581,22 @@ function renderViewerHtml({
     );
   }
 
+  function setCardExpanded(card, expanded) {
+    if (!card) return;
+    card.classList.toggle("collapsed", !expanded);
+    var toggle = card.querySelector(".entry-toggle");
+    if (toggle) toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+  }
+
   contentArea.addEventListener("click", function (e) {
     var target = e.target;
     if (!target || !target.closest) return;
 
     if (target.closest("#collapseAllBtn")) {
       expandedKeys.clear();
-      renderSelectedPlugin();
+      Array.prototype.forEach.call(contentArea.querySelectorAll(".entry-card"), function (card) {
+        setCardExpanded(card, false);
+      });
       return;
     }
 
@@ -2446,8 +2604,10 @@ function renderViewerHtml({
       var activePlugin = getFilteredPlugins().find(function (p) { return p.uuid === state.selectedUuid; });
       if (activePlugin && Array.isArray(activePlugin.entryPoints)) {
         activePlugin.entryPoints.forEach(function (ep) { expandedKeys.add(ep.key); });
-        renderSelectedPlugin();
       }
+      Array.prototype.forEach.call(contentArea.querySelectorAll(".entry-card"), function (card) {
+        setCardExpanded(card, true);
+      });
       return;
     }
 
@@ -2456,12 +2616,14 @@ function renderViewerHtml({
       var card = toggleBtn.closest(".entry-card");
       var key = card && card.getAttribute("data-entry-key");
       if (!key) return;
-      if (expandedKeys.has(key)) {
-        expandedKeys.delete(key);
-      } else {
+      var willExpand = !expandedKeys.has(key);
+      if (willExpand) {
         expandedKeys.add(key);
+      } else {
+        expandedKeys.delete(key);
       }
-      renderSelectedPlugin();
+      // Update only this card so scroll position and focus are preserved.
+      setCardExpanded(card, willExpand);
     }
   });
 
@@ -2643,7 +2805,7 @@ function renderViewerHtml({
     clearStatus();
     createReportsBtn.disabled = true;
     createReportsText.textContent = "Creating...";
-    showStatus("success", "Scanning plugins and creating report notes \u2014 this may take a couple of moments...");
+    showStatus("", "Scanning plugins and creating report notes \u2014 this may take a couple of moments...");
     window.callAmplenotePlugin("createReports")
       .then(function (res) {
         if (res && res.plugins) {
@@ -2698,8 +2860,24 @@ function renderViewerHtml({
 var cachedPlugins = null;
 var lastRefreshedAt = "";
 var selectedPluginUUID = "";
+var EMPTY_CACHE_TTL_MS = 60 * 1e3;
+var lastEmptyScanAt = 0;
+function createPluginRecord(handle = {}, overrides = {}) {
+  return {
+    uuid: typeof handle.uuid === "string" ? handle.uuid : "",
+    name: handle.name || "Untitled Note",
+    metadata: { name: "", icon: "", description: "", instructions: "", settings: [] },
+    entryPoints: [],
+    scanned: false,
+    ...overrides
+  };
+}
 function allPluginsScanned(list) {
-  return Array.isArray(list) && list.every((item) => item.scanned !== false);
+  if (!Array.isArray(list)) return false;
+  if (list.length === 0) {
+    return Date.now() - lastEmptyScanAt < EMPTY_CACHE_TTL_MS;
+  }
+  return list.every((item) => item.scanned !== false);
 }
 async function runWithAlert(app, failurePrefix, actionFn) {
   try {
@@ -2726,6 +2904,7 @@ var active_plugin_info_default = {
       setPluginStatus(app, "Scanning installed plugins (this may take a couple of moments)...");
       try {
         cachedPlugins = await scanAllPlugins(app, { refresh: true });
+        lastEmptyScanAt = cachedPlugins.length === 0 ? Date.now() : 0;
         lastRefreshedAt = (/* @__PURE__ */ new Date()).toISOString();
         const { reportNoteUUID } = await createReportNotes(app, cachedPlugins);
         await navigateToNote(app, reportNoteUUID);
@@ -2783,26 +2962,25 @@ var active_plugin_info_default = {
         selectedPluginUUID = payload.selectedUuid;
       }
       const handles = await fetchSortedPluginHandles(app, { refresh });
-      cachedPlugins = handles.map((h) => ({
-        uuid: h.uuid,
-        name: h.name,
-        metadata: {},
-        entryPoints: [],
-        scanned: false
-      }));
+      cachedPlugins = handles.map((h) => createPluginRecord(h));
+      lastEmptyScanAt = cachedPlugins.length === 0 ? Date.now() : 0;
       return { plugins: cachedPlugins, selectedUuid: selectedPluginUUID };
     }
     if (action === "scanBatch") {
       const uuids = Array.isArray(payload) ? payload : [];
       const handleMap = new Map((cachedPlugins || []).map((p) => [p.uuid, p]));
-      const targets = uuids.map((uuid) => handleMap.get(uuid) || { uuid, name: "Untitled Note" });
+      const targets = uuids.map((uuid) => handleMap.get(uuid) || createPluginRecord({ uuid }));
       setPluginStatus(app, `Scanning ${targets.length} plugin(s) in background...`);
-      const scanned = await scanPluginBatch(app, targets);
-      const scannedMap = new Map(scanned.map((item) => [item.uuid, item]));
-      if (Array.isArray(cachedPlugins)) {
-        cachedPlugins = cachedPlugins.map((item) => scannedMap.get(item.uuid) || item);
+      try {
+        const scanned = await scanPluginBatch(app, targets);
+        const scannedMap = new Map(scanned.map((item) => [item.uuid, item]));
+        if (Array.isArray(cachedPlugins)) {
+          cachedPlugins = cachedPlugins.map((item) => scannedMap.get(item.uuid) || item);
+        }
+        return { plugins: scanned };
+      } finally {
+        setPluginStatus(app, "");
       }
-      return { plugins: scanned };
     }
     if (action === "finishScan") {
       lastRefreshedAt = (/* @__PURE__ */ new Date()).toISOString();
@@ -2810,17 +2988,23 @@ var active_plugin_info_default = {
       return { refreshedAt: lastRefreshedAt };
     }
     if (action === "createReports") {
-      if (!allPluginsScanned(cachedPlugins)) {
-        cachedPlugins = await scanAllPlugins(app, { refresh: true });
+      setPluginStatus(app, "Scanning plugins and building report notes...");
+      try {
+        if (!allPluginsScanned(cachedPlugins)) {
+          cachedPlugins = await scanAllPlugins(app, { refresh: true });
+          lastEmptyScanAt = cachedPlugins.length === 0 ? Date.now() : 0;
+        }
+        lastRefreshedAt = (/* @__PURE__ */ new Date()).toISOString();
+        const reportResult = await createReportNotes(app, cachedPlugins);
+        return {
+          ok: true,
+          plugins: cachedPlugins,
+          refreshedAt: lastRefreshedAt,
+          ...reportResult
+        };
+      } finally {
+        setPluginStatus(app, "");
       }
-      lastRefreshedAt = (/* @__PURE__ */ new Date()).toISOString();
-      const reportResult = await createReportNotes(app, cachedPlugins);
-      return {
-        ok: true,
-        plugins: cachedPlugins,
-        refreshedAt: lastRefreshedAt,
-        ...reportResult
-      };
     }
     if (action === "navigateToNote") {
       if (typeof payload !== "string" || !payload.trim()) {
