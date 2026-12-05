@@ -42,7 +42,7 @@ An Amplenote plugin that inspects every installed, active plugin in your account
   - **On-Demand Search** bar (toggles via search button, clears/closes with `Escape`) and one-click **Open Note** navigation.
 - **Dual Report Notes**:
   - `Active_Plugin_Info`: Persistent numbered list (`1.`, `2.`, …) linking to every installed plugin with entry-point counts.
-  - `Active_Plugin_Info_YYMMDD_HHMMSS`: Timestamped collapsible report with an entry-point usage summary, plugin descriptions, settings, walkthroughs, and detected commands.
+  - `Active_Plugin_Info_YYMMDD_HHMMSS`: Timestamped collapsible report with an entry-point usage summary, plugin descriptions, instructions, settings, walkthroughs, and detected commands. Filenames use a single UTC clock, and only the most recent 10 reports are retained (older ones are pruned automatically).
 
 ---
 
@@ -50,7 +50,7 @@ An Amplenote plugin that inspects every installed, active plugin in your account
 
 | Setting Name | Purpose |
 | --- | --- |
-| `Active Plugins List Note UUID [Do not Edit!]` | Automatically populated with the UUID of the persistent `Active_Plugin_Info` list note (tagged `-reports/-active-plugin-info`). If that note is ever deleted, the plugin automatically creates a replacement and updates this setting. |
+| `Active Plugins List Note UUID [Do not Edit!]` | Automatically populated with the UUID of the persistent `Active_Plugin_Info` list note (tagged `-reports/-active-plugin-info`). If that note is ever deleted — or if a previously stored unsynced (`local-`) UUID changes after sync — the plugin re-resolves and adopts the canonical list note (or creates a replacement) and updates this setting, avoiding duplicate list notes. |
 
 ---
 
@@ -59,4 +59,4 @@ An Amplenote plugin that inspects every installed, active plugin in your account
 - [Code Documentation](./CODE_DOCUMENTATION.md) — Module breakdown, static parser, and background scanning architecture
 - [Design Philosophy](./DESIGN_PHILOSOPHY.md) — Rationale behind static inspection, non-blocking UX, and privacy
 - [Security Audit](./SECURITY.md) — Security findings and zero-`innerHTML` verification
-- [Test Report](./test/active-plugin-info.test.md) — Jest suite summary (7 suites, 43 tests passing)
+- [Test Report](./test/active-plugin-info.test.md) — Jest suite summary (7 suites, 71 tests passing)

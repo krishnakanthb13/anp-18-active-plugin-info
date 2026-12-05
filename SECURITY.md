@@ -1,73 +1,16 @@
-# Security Audit — `active-plugin-info` (Re-Audit)
-**Date**: 2026-12-05
-**Auditor**: Agent
-
-## Summary
-| Severity | Count |
-|---|---|
-| 🔴 Critical | 0 |
-| 🟡 Warning | 1 |
-| 🟢 Passed | 7 |
-
-## Findings
-
-### 🔴 Critical
-- None found.
-
-### 🟡 Warning
-- **Workspace root `devDependencies` advisory (`npm audit`)**: `npm audit` at the repo root reports **19 moderate** advisories (0 high, 0 critical) from transitive `glob <=14.0.5` inside Jest (`jest` / `ts-jest`), whose auto-fix requires a breaking downgrade (`jest@25.0.0`) outside this plugin's scope. `npm audit --omit=dev` reports **0 vulnerabilities**, and `anp-18-active-plugin-info` bundles zero external runtime npm packages.
-
-### 🟢 Passed
-- **Resolved `innerHTML` warning**: Replaced all `innerHTML` assignments in [embedHtml.js](./lib/embedHtml.js) (`themeIcon`, `pluginSelect`, `contentArea`) with pure DOM node construction (`document.createElement`, `document.createElementNS`, `.textContent`, `.replaceChildren()`); confirmed 0 `innerHTML` occurrences on re-scan.
-- No hardcoded credentials, API keys, passwords, or long secret literals found across `active-plugin-info.js`, `lib/*.js`, or `build/active-plugin-info.compiled.js`.
-- No `eval()`, `new Function()`, `document.write()`, `outerHTML`, or `insertAdjacentHTML` usage anywhere in plugin source files.
-- Untrusted third-party plugin notes are parsed statically via a character-level JS scanner in [pluginParser.js](./lib/pluginParser.js) without executing any parsed code.
-- All dynamic UI text (`statusText`, `loadingTitle`, `loadingSub`, `pluginCountBadge`, `refreshTimeBadge`, `filteredCountHint`, `<option>`, and all card fields) uses `.textContent` / `document.createTextNode` exclusively.
-- `navigateToNote` validates that the target `noteUUID` is a non-empty string before calling `app.navigate()` ([active-plugin-info.js](./active-plugin-info.js#L152-L157), [api.js](./lib/api.js#L223-L234)).
-- Zero external runtime npm dependencies; `npm audit --omit=dev` passed with 0 vulnerabilities.
-
----
-
-# Security Audit — `active-plugin-info` (Re-Audit)
-**Date**: 2026-12-05
-**Auditor**: Agent
-
-## Summary
-| Severity | Count |
-|---|---|
-| 🔴 Critical | 0 |
-| 🟡 Warning | 1 |
-| 🟢 Passed | 7 |
-
-## Findings
-
-### 🔴 Critical
-- None found.
-
-### 🟡 Warning
-- **Workspace root `devDependencies` advisory (`npm audit`)**: `npm audit` at the repo root reports **19 moderate** advisories (0 high, 0 critical) from transitive `glob <=14.0.5` inside Jest (`jest` / `ts-jest`), whose auto-fix requires a breaking downgrade (`jest@25.0.0`) outside this plugin's scope. `npm audit --omit=dev` reports **0 vulnerabilities**, and `anp-18-active-plugin-info` bundles zero external runtime npm packages.
-
-### 🟢 Passed
-- **Resolved `innerHTML` warning**: Replaced all `innerHTML` assignments in [embedHtml.js](./lib/embedHtml.js) (`themeIcon`, `pluginSelect`, `contentArea`) with pure DOM node construction (`document.createElement`, `document.createElementNS`, `.textContent`, `.replaceChildren()`); confirmed 0 `innerHTML` occurrences on re-scan.
-- No hardcoded credentials, API keys, passwords, or long secret literals found across `active-plugin-info.js`, `lib/*.js`, or `build/active-plugin-info.compiled.js`.
-- No `eval()`, `new Function()`, `document.write()`, `outerHTML`, or `insertAdjacentHTML` usage anywhere in plugin source files.
-- Untrusted third-party plugin notes are parsed statically via a character-level JS scanner in [pluginParser.js](./lib/pluginParser.js) without executing any parsed code.
-- All dynamic UI text (`statusText`, `loadingTitle`, `loadingSub`, `pluginCountBadge`, `refreshTimeBadge`, `filteredCountHint`, `<option>`, and all card fields) uses `.textContent` / `document.createTextNode` exclusively.
-- `navigateToNote` validates that the target `noteUUID` is a non-empty string before calling `app.navigate()` ([active-plugin-info.js](./active-plugin-info.js#L152-L157), [api.js](./lib/api.js#L223-L234)).
-- Zero external runtime npm dependencies; `npm audit --omit=dev` passed with 0 vulnerabilities.
-
----
-
 # Security Audit — `active-plugin-info`
-**Date**: 2026-12-05
-**Auditor**: Agent
+
+**Date:** 2026-12-05
+**Auditor:** Agent
+**Scope:** `active-plugin-info.js`, `lib/*.js`, `build/active-plugin-info.compiled.js`
 
 ## Summary
+
 | Severity | Count |
 |---|---|
 | 🔴 Critical | 0 |
-| 🟡 Warning | 2 |
-| 🟢 Passed | 6 |
+| 🟡 Warning | 1 |
+| 🟢 Passed | 9 |
 
 ## Findings
 
@@ -75,13 +18,24 @@
 - None found.
 
 ### 🟡 Warning
-- **`innerHTML` assignments in embed UI** ([embedHtml.js](./lib/embedHtml.js#L1068), [lines 1255–1362](./lib/embedHtml.js#L1255-L1362)): `themeIcon.innerHTML` assigns static SVG literals (`moonSvg`/`sunSvg`), `pluginSelect.innerHTML = ""` clears options, and `contentArea.innerHTML` constructs HTML cards from plugin note metadata/code strings that are sanitized via `escapeHtml()` (and `serializeInitialState()` escapes `<`, `>`, `&`, `\u2028`, `\u2029`). Flagged for review; consider DOM node construction if stricter CSP or zero-`innerHTML` policy is desired later.
-- **Root dev-dependency advisories (`npm audit`)**: `npm audit` reported **19 moderate** advisories (0 high, 0 critical) in root `devDependencies`; `npm audit --omit=dev` reported **0 vulnerabilities** (`anp-18-active-plugin-info` bundles zero external runtime npm packages).
+- **Workspace-root `devDependencies` advisory (`npm audit`)**: `npm audit` at the repo root reports **19 moderate** advisories (0 high, 0 critical) from transitive `glob <=14.0.5` inside Jest (`jest` / `ts-jest`). The auto-fix requires a breaking downgrade (`jest@25.0.0`) that is outside this plugin's scope. `npm audit --omit=dev` reports **0 vulnerabilities**, and `anp-18-active-plugin-info` bundles **zero** external runtime npm packages.
 
 ### 🟢 Passed
-- No hardcoded credentials, API keys, passwords, or long secret literals found across `active-plugin-info.js`, `lib/*.js`, or `build/active-plugin-info.compiled.js` (`APL_SETTING_KEY` and `THEME_STORAGE_KEY` are non-secret key names).
-- No `eval()`, `new Function()`, `document.write()`, `outerHTML`, or `insertAdjacentHTML` usage anywhere in plugin source files.
-- Untrusted third-party plugin notes are parsed statically via a character-level JS scanner in [pluginParser.js](./lib/pluginParser.js) without executing any parsed code.
-- `statusText`, `loadingTitle`, `loadingSub`, `pluginCountBadge`, `refreshTimeBadge`, `filteredCountHint`, and `<option>` labels use `.textContent` rather than HTML injection.
-- `navigateToNote` validates that the target `noteUUID` is a non-empty string before calling `app.navigate()` ([active-plugin-info.js](./active-plugin-info.js#L152-L157), [api.js](./lib/api.js#L223-L234)).
-- Zero external runtime npm dependencies; production `npm audit --omit=dev` passed with 0 vulnerabilities.
+- **Zero `innerHTML`**: The viewer builds its entire DOM via `document.createElement`, `document.createElementNS`, `.textContent`, and `.replaceChildren()`. Confirmed 0 `innerHTML` / `outerHTML` / `insertAdjacentHTML` occurrences across `lib/*.js` and the compiled bundle.
+- **Initial-state escaping**: `serializeInitialState()` escapes `<`, `>`, `&`, U+2028, and U+2029 before embedding JSON in the `<script>` block.
+- **No code execution of untrusted input**: Third-party plugin notes are parsed by a character-level lexical scanner (`lib/pluginParser.js`) that understands strings, template literals, comments, and regex literals. There is no `eval()`, `new Function()`, or `document.write()` applied to inspected plugin code.
+- **Static analysis is token-aware**: The non-standard-wrapper fallback (`detectEntryPointKeysInCode`) ignores identifiers that appear only inside strings, comments, templates, or regexes, so hook names mentioned in prose are not reported as implemented.
+- **No hardcoded secrets**: No credentials, API keys, passwords, or long secret literals found. `APL_SETTING_KEY` and `THEME_STORAGE_KEY` are non-secret key names.
+- **Text-only dynamic output**: All dynamic UI text (`statusText`, badges, `<option>` labels, card fields, report markdown) uses `.textContent` / `document.createTextNode` or markdown-escaped strings (`escapeLinkLabel`, `escapeInlineMarkdown`).
+- **Markdown injection guarded**: Report builders escape link-label delimiters (`[`, `]`, `(`, `)`) and collapse/escape newlines, pipes, and emphasis characters so a plugin name/description cannot corrupt report structure.
+- **Input validation**: `navigateToNote` rejects empty/non-string UUIDs before calling `app.navigate()`; `isPluginNote` validates its UUID argument.
+- **Bounded side effects**: Report pruning deletes only timestamped `Active_Plugin_Info_*` notes beyond the retention limit, never the list note or the just-created report, and failures are logged, never thrown.
+
+## Verification commands
+
+```bash
+node --experimental-vm-modules node_modules/jest/bin/jest.js "anp-18-active-plugin-info/test"   # 7 suites, 71 tests
+npx eslint "anp-18-active-plugin-info/**/*.js"                                                   # 0 errors
+npx prettier --check "anp-18-active-plugin-info/{lib,test}/*.js" "anp-18-active-plugin-info/*.js" # clean
+npm audit --omit=dev                                                                             # 0 vulnerabilities
+```
